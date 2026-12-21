@@ -1,0 +1,10 @@
+# Third-party libraries shipped as they are (Swiper, Slick, Flexslider, Tiny Slider, jQuery): their code is not
+# ours to change, so findings there are noise. Swiper is updated by .github/workflows/update-swiper.yml.
+Resources/Public/JavaScript/
+Resources/Public/CSS/Swiper/
+Resources/Public/CSS/Slick/
+Resources/Public/CSS/Flexslider/
+Resources/Public/CSS/TinySlider/
+# defaults of Semgrep, which an own .semgrepignore replaces
+node_modules/
+.git/
