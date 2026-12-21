@@ -104,14 +104,14 @@ class AddStartJavaScriptCodeViewHelper extends AbstractTagBasedViewHelper
             if ($this->arguments['variableName'] !== null) {
                 $block[] = str_replace('-', '', $this->arguments['variableName']) . ' = ';
             }
-            $block[] = 'jQuery("' . $this->arguments['selector'] . '").' . $this->arguments['functionName'] . '(' . json_encode($parameters, JSON_THROW_ON_ERROR) . ');';
+            $block[] = 'jQuery("' . $this->arguments['selector'] . '").' . $this->arguments['functionName'] . '(' . json_encode($parameters, JSON_THROW_ON_ERROR | JSON_HEX_TAG) . ');';
             $block[] = '});';
         } else {
             if ($this->arguments['variableName'] !== null) {
                 $block[] = str_replace('-', '', $this->arguments['variableName']) . ' = ';
             }
             $block[] = $this->arguments['functionName'] . '(';
-            $block[] = json_encode($parameters, JSON_THROW_ON_ERROR);
+            $block[] = json_encode($parameters, JSON_THROW_ON_ERROR | JSON_HEX_TAG);
             $block[] = ')';
         }
 
