@@ -19,6 +19,7 @@ use TYPO3\CMS\Form\Mvc\Configuration\Exception\ParseErrorException;
 use TYPO3\CMS\Form\Service\TranslationService;
 use WapplerSystems\WsSlider\Configuration\ConfigurationManager;
 use WapplerSystems\WsSlider\Service\TypoScriptService;
+use WapplerSystems\WsSlider\Utility\SliderOptionsUtility;
 
 /**
  *
@@ -57,6 +58,7 @@ final class FlexFormParsingModifyEventListener
             }
             if (
                 isset($row['tx_wsslider_renderer']) && $row['tx_wsslider_renderer'] !== '' && $row['tx_wsslider_renderer'] !== null
+                && SliderOptionsUtility::isValidRendererKey($row['tx_wsslider_renderer'])
             ) {
                 $identifier['ext-wsslider-extendSheets'] = $row['tx_wsslider_renderer'];
             }
@@ -117,6 +119,9 @@ final class FlexFormParsingModifyEventListener
      */
     protected function getAdditionalFinisherSheets(string $renderer): array
     {
+        if (!SliderOptionsUtility::isValidRendererKey($renderer)) {
+            return [];
+        }
         $file = GeneralUtility::getFileAbsFileName('EXT:ws_slider/Configuration/FlexForm/Renderer/' . ucfirst($renderer) . '.xml');
         if (file_exists($file)) {
             $xml = file_get_contents($file);
