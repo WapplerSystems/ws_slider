@@ -13,6 +13,7 @@ use WapplerSystems\WsSlider\Event\AfterSliderProcessedEvent;
 use WapplerSystems\WsSlider\FlexForm\FlexFormService;
 use WapplerSystems\WsSlider\Source\SliderSourceInterface;
 use WapplerSystems\WsSlider\Source\SliderSourceRegistry;
+use WapplerSystems\WsSlider\Utility\SliderOptionsUtility;
 
 /**
  *
@@ -77,7 +78,7 @@ class SliderProcessor implements DataProcessorInterface
             }
 
             $rendererKey = $settings['renderer'] = strtolower((string)($preset['type'] ?? ''));
-            if ($rendererKey === '') {
+            if (!SliderOptionsUtility::isValidRendererKey($rendererKey)) {
                 $processedData['presetNotFound'] = true;
                 return $processedData;
             }
@@ -91,6 +92,7 @@ class SliderProcessor implements DataProcessorInterface
 
             $flexformOptions = $this->flexFormService->convertFlexFormContentToArray($preset[$rendererKey] ?? '');
             $flexformOptions = $this->migrateFlexFormOptions($flexformOptions);
+            $flexformOptions = SliderOptionsUtility::treatRawValuesAsStrings($flexformOptions);
             ArrayUtility::mergeRecursiveWithOverrule($options, $flexformOptions, true, false);
 
             $this->convertStringOptionsToBoolean($options);
@@ -112,6 +114,13 @@ class SliderProcessor implements DataProcessorInterface
                 return $processedData;
             }
 
+            if (!SliderOptionsUtility::isValidRendererKey($settings['renderer'])) {
+                $processedData['error'] = 'Invalid slider renderer name. Only letters and digits are allowed.';
+                $settings['renderer'] = '';
+                $processedData['sliderSettings'] = $settings;
+                return $processedData;
+            }
+
             $rendererKey = strtolower($settings['renderer']);
 
             if (isset($settings['renderer.'][$rendererKey . '.'])) {
@@ -128,6 +137,7 @@ class SliderProcessor implements DataProcessorInterface
                 try {
                     $flexformOptions = $this->flexFormService->convertFlexFormContentToArray($flexformData);
                     $flexformOptions = $this->migrateFlexFormOptions($flexformOptions);
+                    $flexformOptions = SliderOptionsUtility::treatRawValuesAsStrings($flexformOptions);
                     ArrayUtility::mergeRecursiveWithOverrule($options, $flexformOptions, true, false);
                 } catch (\TypeError $ex) {
                     $processedData['error'] = $ex->getMessage();
