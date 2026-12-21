@@ -8,9 +8,16 @@ namespace WapplerSystems\WsSlider\Factory;
 
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use WapplerSystems\WsSlider\Model\SliderDefinition;
+use WapplerSystems\WsSlider\Utility\SliderOptionsUtility;
 
 abstract class AbstractSliderFactory implements SliderFactoryInterface
 {
+
+    /**
+     * The generated configuration is placed in an inline script block,
+     * so "<" and ">" are written as unicode escapes.
+     */
+    private const JSON_FLAGS = JSON_HEX_TAG;
 
     protected array $defaultOptions = [];
 
@@ -45,12 +52,16 @@ abstract class AbstractSliderFactory implements SliderFactoryInterface
     {
         $out = [];
         foreach ($array as $k => $v) {
-            $key = preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', (string)$k) ? $k : json_encode($k);
+            $key = preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', (string)$k) ? $k : json_encode($k, self::JSON_FLAGS);
             if (is_array($v)) {
                 $val = $this->js_encode($v);
             } else {
-                if (is_string($v) && str_starts_with($v,'js:')) {
-                    $val = substr($v, 3);
+                if (is_string($v) && str_starts_with($v, SliderOptionsUtility::PREFIX_STRING)) {
+                    // Plain string, also used for record values that start with "js:"
+                    $val = json_encode(substr($v, strlen(SliderOptionsUtility::PREFIX_STRING)), self::JSON_FLAGS);
+                } else if (is_string($v) && str_starts_with($v, SliderOptionsUtility::PREFIX_RAW)) {
+                    // Raw script, only honoured for values from TypoScript (see SliderProcessor)
+                    $val = substr($v, strlen(SliderOptionsUtility::PREFIX_RAW));
                 } else if (is_string($v) && str_starts_with($v,'num:')) {
                         $val = (int)substr($v, 4);
                 } else if (is_string($v) && str_starts_with($v,'bool:')) {
@@ -62,7 +73,7 @@ abstract class AbstractSliderFactory implements SliderFactoryInterface
                 } else if (is_string($v) && $v === '') {
                     continue; // TODO: find solution for empty strings, currently they are just ignored, but maybe they should be passed as empty strings to the js side
                 } else {
-                    $val = json_encode($v);
+                    $val = json_encode($v, self::JSON_FLAGS);
                 }
             }
             $out[] = $key . ':' . $val;

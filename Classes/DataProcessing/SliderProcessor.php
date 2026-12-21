@@ -13,6 +13,7 @@ use WapplerSystems\WsSlider\Event\AfterSliderProcessedEvent;
 use WapplerSystems\WsSlider\FlexForm\FlexFormService;
 use WapplerSystems\WsSlider\Source\SliderSourceInterface;
 use WapplerSystems\WsSlider\Source\SliderSourceRegistry;
+use WapplerSystems\WsSlider\Utility\SliderOptionsUtility;
 
 /**
  *
@@ -70,6 +71,10 @@ class SliderProcessor implements DataProcessorInterface
             }
 
             $rendererKey = $settings['renderer'] = $preset['type'];
+            if ((string)$rendererKey !== '' && !SliderOptionsUtility::isValidRendererKey($rendererKey)) {
+                $processedData['presetNotFound'] = true;
+                return $processedData;
+            }
             if (isset($settings['renderer.'][$rendererKey . '.'])) {
                 $settings['parameters'] = $settings['renderer.'][$rendererKey . '.'];
                 unset($settings['renderer.']);
@@ -80,6 +85,7 @@ class SliderProcessor implements DataProcessorInterface
 
             $flexformOptions = $this->flexFormService->convertFlexFormContentToArray($preset[$rendererKey] ?? '');
             $flexformOptions = $this->migrateFlexFormOptions($flexformOptions);
+            $flexformOptions = SliderOptionsUtility::treatRawValuesAsStrings($flexformOptions);
             ArrayUtility::mergeRecursiveWithOverrule($options, $flexformOptions, true, false);
 
             $this->convertStringOptionsToBoolean($options);
@@ -89,6 +95,13 @@ class SliderProcessor implements DataProcessorInterface
             $settings['renderer'] = $settings['defaultRenderer'];
             if ($processedData['data']['tx_wsslider_renderer'] !== null) {
                 $settings['renderer'] = $processedData['data']['tx_wsslider_renderer'];
+            }
+
+            if ((string)$settings['renderer'] !== '' && !SliderOptionsUtility::isValidRendererKey($settings['renderer'])) {
+                $processedData['error'] = 'Invalid slider renderer name. Only letters and digits are allowed.';
+                $settings['renderer'] = '';
+                $processedData['sliderSettings'] = $settings;
+                return $processedData;
             }
 
             $rendererKey = strtolower($settings['renderer']);
@@ -107,6 +120,7 @@ class SliderProcessor implements DataProcessorInterface
                 try {
                     $flexformOptions = $this->flexFormService->convertFlexFormContentToArray($flexformData);
                     $flexformOptions = $this->migrateFlexFormOptions($flexformOptions);
+                    $flexformOptions = SliderOptionsUtility::treatRawValuesAsStrings($flexformOptions);
                     ArrayUtility::mergeRecursiveWithOverrule($options, $flexformOptions, true, false);
                 } catch (\TypeError $ex) {
                     $processedData['error'] = $ex->getMessage();
