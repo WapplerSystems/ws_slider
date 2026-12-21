@@ -12,6 +12,7 @@ use WapplerSystems\WsSlider\Factory\SliderFactoryInterface;
 use WapplerSystems\WsSlider\Model\SliderDefinition;
 use WapplerSystems\WsSlider\Source\SliderSourceInterface;
 use WapplerSystems\WsSlider\Source\SliderSourceRegistry;
+use WapplerSystems\WsSlider\Utility\SliderOptionsUtility;
 
 
 final class RenderViewHelper extends AbstractViewHelper
@@ -41,6 +42,10 @@ final class RenderViewHelper extends AbstractViewHelper
 
         if ($renderer === '' && $this->arguments['factoryClass'] === null) {
             $renderer = ucfirst($this->arguments['settings']['slider']['defaultRenderer'] ?? '');
+        }
+
+        if ($renderer !== '' && !SliderOptionsUtility::isValidRendererKey($renderer)) {
+            throw new \RuntimeException('Invalid slider renderer name. Only letters and digits are allowed.', 1766300000);
         }
 
         $items = $this->arguments['items'];

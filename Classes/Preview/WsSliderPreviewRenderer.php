@@ -17,7 +17,7 @@ class WsSliderPreviewRenderer implements PreviewRendererInterface
             return '<strong>Slider</strong>';
         }
 
-        return '<strong>'. ucfirst($renderer) .'</strong>';
+        return '<strong>' . htmlspecialchars(ucfirst((string)$renderer), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong>';
     }
 
     public function renderPageModulePreviewContent(GridColumnItem $item): string
