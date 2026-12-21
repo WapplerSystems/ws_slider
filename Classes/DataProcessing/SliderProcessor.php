@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\ContentObject\DataProcessorInterface;
+use WapplerSystems\WsSlider\Utility\SliderOptionsUtility;
 
 /**
  *
@@ -51,7 +52,7 @@ class SliderProcessor implements DataProcessorInterface
 
             $preset = BackendUtility::getRecord('tx_wsslider_domain_model_preset', $processedData['data']['tx_wsslider_preset']);
 
-            $rendererKey = $settings['renderer'] = $preset['type'];
+            $rendererKey = $settings['renderer'] = $this->validRenderer($preset['type'] ?? '', $settings['defaultRenderer'] ?? '');
             if (isset($settings['renderer.'][$rendererKey . '.'])) {
                 $settings['parameters'] = $settings['renderer.'][$rendererKey . '.'];
                 unset($settings['renderer.']);
@@ -77,6 +78,7 @@ class SliderProcessor implements DataProcessorInterface
 
             $settings['renderer'] = $settings['defaultRenderer'];
             if ($processedData['data']['tx_wsslider_renderer'] !== null) $settings['renderer'] = $processedData['data']['tx_wsslider_renderer'];
+            $settings['renderer'] = $this->validRenderer($settings['renderer'], $settings['defaultRenderer'] ?? '');
 
             $rendererKey = strtolower($settings['renderer']);
 
@@ -180,4 +182,19 @@ class SliderProcessor implements DataProcessorInterface
         return $out;
     }
 
+
+    /**
+     * Renderer names select the partial and the FlexForm file: only letters and digits.
+     * An invalid name falls back to the default renderer.
+     */
+    private function validRenderer(mixed $renderer, mixed $defaultRenderer): string
+    {
+        if (SliderOptionsUtility::isValidRendererKey($renderer)) {
+            return $renderer;
+        }
+        if (SliderOptionsUtility::isValidRendererKey($defaultRenderer)) {
+            return $defaultRenderer;
+        }
+        throw new \RuntimeException('Invalid slider renderer name. Only letters and digits are allowed.', 1766300001);
+    }
 }
