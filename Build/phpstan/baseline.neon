@@ -1,0 +1,157 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method WapplerSystems\\WsSlider\\Backend\\Form\\Element\\CheckboxToggleWithTypoScriptPlaceholderElement\:\:calculateColumnMarkup\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/Backend/Form/Element/CheckboxToggleWithTypoScriptPlaceholderElement.php
+
+		-
+			message: '#^Parameter \#5 \$fieldChangeFuncs of method TYPO3\\CMS\\Backend\\Form\\Element\\AbstractFormElement\:\:checkBoxParams\(\) expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Backend/Form/Element/CheckboxToggleWithTypoScriptPlaceholderElement.php
+
+		-
+			message: '#^Variable \$defaultValue on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../../Classes/Backend/Form/Element/InputTextWithTypoScriptPlaceholderElement.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: ../../Classes/Backend/Form/Element/SelectSingleWithTypoScriptPlaceholderElement.php
+
+		-
+			message: '#^Variable \$defaultValue might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: ../../Classes/Backend/Form/Element/SelectSingleWithTypoScriptPlaceholderElement.php
+
+		-
+			message: '#^Variable \$defaultValue on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../../Classes/Backend/Form/Element/SelectSingleWithTypoScriptPlaceholderElement.php
+
+		-
+			message: '#^Access to an undefined property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$currentPageId\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$connectionPool is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$frontendTypoScriptFactory is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$runtimeCache is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$setRegistry is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$siteFinder is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$sysTemplateRepository is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$typoScriptCache is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\BackendConfigurationManager\:\:\$typoScriptService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/BackendConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\ConfigurationManager\:\:\$beConfigManager is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/ConfigurationManager.php
+
+		-
+			message: '#^Property WapplerSystems\\WsSlider\\Configuration\\ConfigurationManager\:\:\$feConfigManager is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Configuration/ConfigurationManager.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between WapplerSystems\\WsSlider\\Source\\SliderSourceInterface and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/DataProcessing/SliderProcessor.php
+
+		-
+			message: '#^Cannot access offset ''plugin'' on TYPO3\\CMS\\Core\\TypoScript\\AST\\Node\\RootNode\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../Classes/Service/TypoScriptService.php
+
+		-
+			message: '#^Instanceof between TYPO3\\CMS\\Core\\Site\\Entity\\Site and TYPO3\\CMS\\Core\\Site\\Entity\\Site will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/TypoScriptService.php
+
+		-
+			message: '#^PHPDoc tag @return with type TYPO3\\CMS\\Core\\TypoScript\\AST\\Node\\RootNode is incompatible with native type array\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: ../../Classes/Service/TypoScriptService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between TYPO3\\CMS\\Core\\Site\\Entity\\Site and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/TypoScriptService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between TYPO3\\CMS\\Core\\TypoScript\\AST\\Node\\RootNode and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/TypoScriptService.php
+
+		-
+			message: '#^Call to an undefined method WapplerSystems\\WsSlider\\Factory\\SliderFactoryInterface\:\:setConfiguration\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/ViewHelpers/RenderViewHelper.php
+
+		-
+			message: '#^Call to an undefined method WapplerSystems\\WsSlider\\Factory\\SliderFactoryInterface\:\:setPrototype\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/ViewHelpers/RenderViewHelper.php
+
+		-
+			message: '#^Method WapplerSystems\\WsSlider\\ViewHelpers\\RenderViewHelper\:\:render\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../Classes/ViewHelpers/RenderViewHelper.php

@@ -4,3 +4,5 @@
 .php_cs.cache
 composer.lock
 Documentation-GENERATED-temp
+/.cache/
+/var/

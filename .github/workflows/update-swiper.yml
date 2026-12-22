@@ -27,7 +27,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Trust workspace
         run: git config --global --add safe.directory "${GITHUB_WORKSPACE}"
@@ -43,8 +43,8 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/nolimits4web/swiper/releases/latest \
             | grep -oP '"tag_name":\s*"\K[^"]+' | sed 's/^v//')
-          if [ -z "${VERSION}" ]; then
-            echo "Could not resolve latest Swiper version" >&2
+          if ! [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Could not resolve latest Swiper version (got: ${VERSION})" >&2
             exit 1
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
@@ -59,20 +59,25 @@ jobs:
 
       - name: Decide whether an update is needed
         id: check
+        env:
+          LATEST: ${{ steps.latest.outputs.version }}
+          CURRENT: ${{ steps.current.outputs.version }}
         run: |
-          if [ "${{ steps.latest.outputs.version }}" = "${{ steps.current.outputs.version }}" ]; then
-            echo "Swiper is already at ${{ steps.current.outputs.version }} — nothing to do."
+          if [ "${LATEST}" = "${CURRENT}" ]; then
+            echo "Swiper is already at ${CURRENT} — nothing to do."
             echo "update_needed=false" >> "$GITHUB_OUTPUT"
           else
-            echo "Update available: ${{ steps.current.outputs.version }} -> ${{ steps.latest.outputs.version }}"
+            echo "Update available: ${CURRENT} -> ${LATEST}"
             echo "update_needed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download new Swiper assets from jsDelivr
         if: steps.check.outputs.update_needed == 'true'
+        env:
+          V: ${{ steps.latest.outputs.version }}
         run: |
           set -euo pipefail
-          V="${{ steps.latest.outputs.version }}"
+          if ! [[ "${V}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "not a version: ${V}" >&2; exit 1; fi
           BASE="https://cdn.jsdelivr.net/npm/swiper@${V}"
           curl -fsSL "${BASE}/swiper-bundle.js"      -o Resources/Public/JavaScript/Swiper/swiper-bundle.js
           curl -fsSL "${BASE}/swiper-bundle.min.js"  -o Resources/Public/JavaScript/Swiper/swiper-bundle.min.js
@@ -93,7 +98,7 @@ jobs:
 
       - name: Upload Playwright report
         if: always() && steps.check.outputs.update_needed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report-${{ steps.latest.outputs.version }}
           path: Tests/Visual/playwright-report/
@@ -133,7 +138,7 @@ jobs:
 
       - name: Create pull request
         if: steps.check.outputs.update_needed == 'true'
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
         with:
           branch: deps/swiper-${{ steps.latest.outputs.version }}
           delete-branch: true
