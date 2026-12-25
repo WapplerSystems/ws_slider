@@ -271,6 +271,31 @@
                             <nullable>1</nullable>
                         </config>
                     </settings.loopPreventsSliding>
+                    <settings.lazyPreload>
+                        <label>LLL:EXT:ws_slider/Resources/Private/Language/swiper.xlf:options.lazyPreload</label>
+                        <config>
+                            <type>select</type>
+                            <renderType>selectSingleWithTypoScriptPlaceholder</renderType>
+                            <typoscriptPath>plugin.tx_wsslider.settings.renderer.swiper.lazyPreload</typoscriptPath>
+                            <items>
+                                <numIndex index="0">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/locallang.xlf:default</numIndex>
+                                    <numIndex index="value"></numIndex>
+                                </numIndex>
+                                <numIndex index="1">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/locallang.xlf:yes</numIndex>
+                                    <numIndex index="value">true</numIndex>
+                                </numIndex>
+                                <numIndex index="2">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/locallang.xlf:no</numIndex>
+                                    <numIndex index="value">false</numIndex>
+                                </numIndex>
+                            </items>
+                            <maxitems>1</maxitems>
+                            <size>1</size>
+                            <nullable>1</nullable>
+                        </config>
+                    </settings.lazyPreload>
 
                     <settings.setWrapperSize>
                         <label>LLL:EXT:ws_slider/Resources/Private/Language/swiper.xlf:options.setWrapperSize</label>
@@ -1552,6 +1577,34 @@
                             <size>1</size>
                         </config>
                     </settings.fadeEffect.crossFade>
+                    <settings.fadeEffect.mode>
+                        <label>LLL:EXT:ws_slider/Resources/Private/Language/swiper.xlf:options.fadeEffect.mode</label>
+                        <config>
+                            <type>select</type>
+                            <renderType>selectSingleWithTypoScriptPlaceholder</renderType>
+                            <typoscriptPath>plugin.tx_wsslider.settings.renderer.swiper.fadeEffect.mode</typoscriptPath>
+                            <items>
+                                <numIndex index="0">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/locallang.xlf:default</numIndex>
+                                    <numIndex index="value"></numIndex>
+                                </numIndex>
+                                <numIndex index="1">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/swiper.xlf:options.fadeEffect.mode.default</numIndex>
+                                    <numIndex index="value">default</numIndex>
+                                </numIndex>
+                                <numIndex index="2">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/swiper.xlf:options.fadeEffect.mode.crossFade</numIndex>
+                                    <numIndex index="value">cross-fade</numIndex>
+                                </numIndex>
+                                <numIndex index="3">
+                                    <numIndex index="label">LLL:EXT:ws_slider/Resources/Private/Language/swiper.xlf:options.fadeEffect.mode.outIn</numIndex>
+                                    <numIndex index="value">out-in</numIndex>
+                                </numIndex>
+                            </items>
+                            <maxitems>1</maxitems>
+                            <size>1</size>
+                        </config>
+                    </settings.fadeEffect.mode>
                 </el>
             </ROOT>
         </fadeEffect>

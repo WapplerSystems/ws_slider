@@ -115,6 +115,9 @@ plugin.tx_wsslider.settings.swiper {
   # cat=plugin.tx_wsslider.swiper/base/m; type=options[true,false]; label=Prevents sliding
   loopPreventsSliding = false
 
+  # cat=plugin.tx_wsslider.swiper/base/m; type=options[true,false]; label=Built-in lazy loading of images (swiper-lazy-preloader); disable when the images are lazy loaded by the browser
+  lazyPreload = true
+
 
   flipEffect {
     # cat=plugin.tx_wsslider.swiper/effects/flip/a; type=options[true,false]; label=Slide Shadows
@@ -375,6 +378,8 @@ plugin.tx_wsslider.settings.swiper {
   fadeEffect {
     # cat=plugin.tx_wsslider.swiper/fadeEffect/a; type=options[true,false]; label=Enables slides cross fade
     crossFade = false
+    # cat=plugin.tx_wsslider.swiper/fadeEffect/b; type=options[default,cross-fade,out-in]; label=Fade mode: default, cross-fade (both slides overlap) or out-in (the old slide fades out before the new one fades in)
+    mode = default
   }
 
   coverflowEffect {
