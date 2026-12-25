@@ -91,6 +91,10 @@
 				<source>Prevents sliding in loop</source>
 				<target state="needs-review-translation">Gleiten in der Schleife verhindern</target>
 			</trans-unit>
+			<trans-unit id="options.lazyPreload" approved="yes">
+				<source>Built-in lazy loading of images</source>
+				<target state="translated">Integriertes Lazy Loading der Bilder</target>
+			</trans-unit>
 			<trans-unit id="options.a11y.nextSlideMessage" approved="yes">
 				<source>Next slide</source>
 				<target state="final">Gehe weiter</target>
@@ -390,6 +394,22 @@
 			<trans-unit id="options.fadeEffect.crossFade" approved="yes">
 				<source>Enables slides cross fade</source>
 				<target state="needs-review-translation">Cross-Fade der Slides aktivieren</target>
+			</trans-unit>
+			<trans-unit id="options.fadeEffect.mode" approved="yes">
+				<source>Fade mode</source>
+				<target state="translated">Überblendmodus</target>
+			</trans-unit>
+			<trans-unit id="options.fadeEffect.mode.default" approved="yes">
+				<source>Fade in (default)</source>
+				<target state="translated">Einblenden (Standard)</target>
+			</trans-unit>
+			<trans-unit id="options.fadeEffect.mode.crossFade" approved="yes">
+				<source>Cross-fade</source>
+				<target state="translated">Überblenden (Cross-Fade)</target>
+			</trans-unit>
+			<trans-unit id="options.fadeEffect.mode.outIn" approved="yes">
+				<source>Fade out, then fade in</source>
+				<target state="translated">Erst ausblenden, dann einblenden</target>
 			</trans-unit>
 			<trans-unit id="options.coverflowEffect.depth" approved="yes">
 				<source>Depth offset in px (slides translate in Z axis)</source>

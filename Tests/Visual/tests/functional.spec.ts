@@ -105,6 +105,37 @@ test.describe('fade effect', () => {
         expect(await activeIndex(page)).toBe(1);
         await expect(page.locator('.swiper-slide-active')).toHaveText('2');
     });
+
+    test('out-in mode fades the old slide out before the new one fades in', async ({ page }) => {
+        await page.goto('/Tests/Visual/fixtures/fade-out-in.html');
+        await waitForSwiper(page);
+        // sample both opacities on every frame of the transition
+        const samples = await page.evaluate(() => new Promise<number[][]>((resolve) => {
+            const swiper = (document.querySelector('#main') as any).swiper;
+            const from = swiper.slides[swiper.activeIndex] as HTMLElement;
+            swiper.slideNext();
+            const to = swiper.slides[swiper.activeIndex] as HTMLElement;
+            const rows: number[][] = [];
+            const start = performance.now();
+            const frame = () => {
+                rows.push([+getComputedStyle(from).opacity, +getComputedStyle(to).opacity]);
+                if (performance.now() - start < 1000) {
+                    requestAnimationFrame(frame);
+                } else {
+                    resolve(rows);
+                }
+            };
+            requestAnimationFrame(frame);
+        }));
+        // the transition was actually sampled, not only its end state
+        expect(samples.some(([out]) => out > 0.05 && out < 0.95)).toBe(true);
+        expect(samples.some(([, incoming]) => incoming > 0.05 && incoming < 0.95)).toBe(true);
+        // never visible at the same time: the incoming slide waits for the old one
+        expect(samples.filter(([out, incoming]) => out > 0.05 && incoming > 0.05)).toEqual([]);
+        const [lastOut, lastIn] = samples[samples.length - 1];
+        expect(lastOut).toBe(0);
+        expect(lastIn).toBe(1);
+    });
 });
 
 test.describe('coverflow effect', () => {

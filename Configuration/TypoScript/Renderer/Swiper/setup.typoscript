@@ -18,6 +18,7 @@ plugin.tx_wsslider.settings.renderer.swiper {
   loopAddBlankSlides = {$plugin.tx_wsslider.settings.swiper.loopAddBlankSlides}
   loopAdditionalSlides = {$plugin.tx_wsslider.settings.swiper.loopAdditionalSlides}
   loopPreventsSliding = {$plugin.tx_wsslider.settings.swiper.loopPreventsSliding}
+  lazyPreload = {$plugin.tx_wsslider.settings.swiper.lazyPreload}
   debug = {$plugin.tx_wsslider.settings.debug}
 
   autoplay {
@@ -140,6 +141,7 @@ plugin.tx_wsslider.settings.renderer.swiper {
 
   fadeEffect {
     crossFade = {$plugin.tx_wsslider.settings.swiper.fadeEffect.crossFade}
+    mode = {$plugin.tx_wsslider.settings.swiper.fadeEffect.mode}
   }
 
   coverflowEffect {
