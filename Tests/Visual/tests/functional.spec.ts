@@ -154,3 +154,32 @@ test.describe('responsive breakpoints', () => {
         ).toBe(1);
     });
 });
+
+test.describe('slick', () => {
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/Tests/Visual/fixtures/slick.html');
+        await page.waitForSelector('#main.slick-initialized');
+    });
+
+    test('next arrow advances one slide', async ({ page }) => {
+        await expect(page.locator('#main .slick-current')).toHaveText('1');
+        await page.locator('#main .slick-next').click();
+        await expect(page.locator('#main .slick-current')).toHaveText('2');
+    });
+
+    test('dot jumps to slide and labels count from one', async ({ page }) => {
+        const dots = page.locator('#main .slick-dots button');
+        await expect(dots).toHaveCount(5);
+        await expect(dots.nth(2)).toHaveAttribute('aria-label', '3 / 5');
+        await dots.nth(2).click();
+        await expect(page.locator('#main .slick-current')).toHaveText('3');
+    });
+
+    test('arrows stay inside the slider', async ({ page }) => {
+        const slider = (await page.locator('#main').boundingBox())!;
+        const prev = (await page.locator('#main .slick-prev').boundingBox())!;
+        const next = (await page.locator('#main .slick-next').boundingBox())!;
+        expect(prev.x).toBeGreaterThanOrEqual(slider.x);
+        expect(next.x + next.width).toBeLessThanOrEqual(slider.x + slider.width);
+    });
+});
