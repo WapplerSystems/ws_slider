@@ -91,6 +91,9 @@
         <source>Prevents sliding in loop</source>
         <target>crwdns414049:0crwdne414049:0</target>
       </trans-unit>
+      <trans-unit id="options.lazyPreload" xml:space="preserve">
+				<source>Built-in lazy loading of images</source>
+			<target>crwdns424081:0crwdne424081:0</target></trans-unit>
       <trans-unit id="options.a11y.nextSlideMessage">
         <source>Next slide</source>
         <target>crwdns414051:0crwdne414051:0</target>
@@ -325,6 +328,18 @@
       <trans-unit id="options.fadeEffect.crossFade" xml:space="preserve">
 				<source>Enables slides cross fade</source>
 			<target>crwdns414199:0crwdne414199:0</target></trans-unit>
+      <trans-unit id="options.fadeEffect.mode" xml:space="preserve">
+				<source>Fade mode</source>
+			<target>crwdns424083:0crwdne424083:0</target></trans-unit>
+      <trans-unit id="options.fadeEffect.mode.default" xml:space="preserve">
+				<source>Fade in (default)</source>
+			<target>crwdns424085:0crwdne424085:0</target></trans-unit>
+      <trans-unit id="options.fadeEffect.mode.crossFade" xml:space="preserve">
+				<source>Cross-fade</source>
+			<target>crwdns424087:0crwdne424087:0</target></trans-unit>
+      <trans-unit id="options.fadeEffect.mode.outIn" xml:space="preserve">
+				<source>Fade out, then fade in</source>
+			<target>crwdns424089:0crwdne424089:0</target></trans-unit>
       <trans-unit id="options.coverflowEffect.depth" xml:space="preserve">
 				<source>Depth offset in px (slides translate in Z axis)</source>
 			<target>crwdns414201:0crwdne414201:0</target></trans-unit>
