@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>ws_slider — slick</title>
+    <link rel="stylesheet" href="/Resources/Public/CSS/Slick/slick.css">
+    <link rel="stylesheet" href="/Resources/Public/CSS/Slick/slick-theme.css">
+    <link rel="stylesheet" href="/Tests/Visual/fixtures/_layout.css">
+</head>
+<body>
+<div class="stage">
+    <div id="main">
+        <div class="demo-slide demo-slide-1">1</div>
+        <div class="demo-slide demo-slide-2">2</div>
+        <div class="demo-slide demo-slide-3">3</div>
+        <div class="demo-slide demo-slide-4">4</div>
+        <div class="demo-slide demo-slide-5">5</div>
+    </div>
+</div>
+
+<script src="/Resources/Public/JavaScript/jquery-3.6.1.min.js"></script>
+<script src="/Resources/Public/JavaScript/Slick/slick.min.js"></script>
+<script>
+    jQuery('#main').slick({
+        arrows: true,
+        dots: true,
+        speed: 0,
+        infinite: false,
+    });
+</script>
+</body>
+</html>
