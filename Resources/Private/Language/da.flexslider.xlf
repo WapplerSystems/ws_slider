@@ -22,9 +22,49 @@
       </trans-unit>
       <!-- flexslider general settings -->
       <!-- Usability Features -->
+      <trans-unit id="options.useCSS" approved="yes">
+        <source>User CSS</source>
+        <target state="final">Bruger CSS</target>
+      </trans-unit>
+      <trans-unit id="options.touch" approved="yes">
+        <source>Touch mode</source>
+        <target state="final">Touch-tilstand</target>
+      </trans-unit>
+      <trans-unit id="options.video" approved="yes">
+        <source>Video mode</source>
+        <target state="final">Videotilstand</target>
+      </trans-unit>
       <!-- Primary Controls -->
+      <trans-unit id="options.controlNav" approved="yes">
+        <source>Navigation Dots</source>
+        <target state="final">Navigationsprikker</target>
+      </trans-unit>
+      <trans-unit id="options.directionNav" approved="yes">
+        <source>Navigation Arrows</source>
+        <target state="final">Navigationspile</target>
+      </trans-unit>
       <!-- Secondary Navigation -->
+      <trans-unit id="options.keyboard" approved="yes">
+        <source>Keyboard support</source>
+        <target state="final">Tastaturunderstøttelse</target>
+      </trans-unit>
+      <trans-unit id="options.multipleKeyboard" approved="yes">
+        <source>Allow keyboard navigation to affect multiple sliders</source>
+        <target state="final">Tillad tastaturnavigation til at styre flere sliders</target>
+      </trans-unit>
+      <trans-unit id="options.mousewheel" approved="yes">
+        <source>Mousewheel support (requires jquery.mousewheel.js)</source>
+        <target state="final">Musehjulsunderstøttelse (kræver jquery.mousewheel.js)</target>
+      </trans-unit>
+      <trans-unit id="options.pausePlay" approved="yes">
+        <source>Create pause/play dynamic element</source>
+        <target state="final">Opret dynamisk pause/afspil-element</target>
+      </trans-unit>
       <!-- Special Properties -->
+      <trans-unit id="options.controlsContainer" approved="yes">
+        <source>controlsContainer jQuery object/selector</source>
+        <target state="final">controlsContainer jQuery-objekt/selektor</target>
+      </trans-unit>
       <!-- Carousel-->
     </body>
   </file>
