@@ -1,5 +1,5 @@
 /**
- * Swiper 14.5.0
+ * Swiper 14.6.0
  * Most modern mobile touch slider and framework with hardware accelerated transitions
  * https://swiperjs.com
  *
@@ -7,7 +7,7 @@
  *
  * Released under the MIT License
  *
- * Released on: November 27, 2026
+ * Released on: December 30, 2026
  */
 
 var Swiper = (function () {
@@ -425,9 +425,6 @@ var Swiper = (function () {
         return breakpoint || 'max';
     }
 
-    const isGridEnabled = (swiper, params) => {
-        return !!(swiper.grid && params.grid && params.grid.rows > 1);
-    };
     function setBreakpoint() {
         const swiper = this;
         const { realIndex, initialized, params, el } = swiper;
@@ -447,21 +444,19 @@ var Swiper = (function () {
         const breakpointsRecord = breakpoints;
         const breakpointOnlyParams = breakpoint in breakpointsRecord ? breakpointsRecord[breakpoint] : undefined;
         const breakpointParams = breakpointOnlyParams || swiper.originalParams;
-        const wasMultiRow = isGridEnabled(swiper, params);
-        const isMultiRow = isGridEnabled(swiper, breakpointParams);
-        const wasGrabCursor = swiper.params.grabCursor;
-        const isGrabCursor = breakpointParams.grabCursor;
+        // What the breakpoint doesn't set stays as it is, so compare with the merged values
+        const gridParams = { ...params.grid, ...breakpointParams.grid };
+        const isMultiRow = !!swiper.grid && (gridParams.rows ?? 1) > 1;
+        const isGridColumn = isMultiRow && gridParams.fill === 'column';
+        const gridClass = `${params.containerModifierClass}grid`;
+        const gridColumnClass = `${gridClass}-column`;
+        const wasGrabCursor = params.grabCursor;
+        const isGrabCursor = breakpointParams.grabCursor ?? wasGrabCursor;
         const wasEnabled = params.enabled;
-        if (wasMultiRow && !isMultiRow) {
-            el.classList.remove(`${params.containerModifierClass}grid`, `${params.containerModifierClass}grid-column`);
-            swiper.emitContainerClasses();
-        }
-        else if (!wasMultiRow && isMultiRow) {
-            el.classList.add(`${params.containerModifierClass}grid`);
-            if ((breakpointParams.grid.fill && breakpointParams.grid.fill === 'column') ||
-                (!breakpointParams.grid.fill && params.grid.fill === 'column')) {
-                el.classList.add(`${params.containerModifierClass}grid-column`);
-            }
+        if (el.classList.contains(gridClass) !== isMultiRow ||
+            el.classList.contains(gridColumnClass) !== isGridColumn) {
+            el.classList.toggle(gridClass, isMultiRow);
+            el.classList.toggle(gridColumnClass, isGridColumn);
             swiper.emitContainerClasses();
         }
         if (wasGrabCursor && !isGrabCursor) {
@@ -791,12 +786,14 @@ var Swiper = (function () {
                     self.eventsListeners[event] = [];
                 }
                 else if (self.eventsListeners[event]) {
-                    self.eventsListeners[event].forEach((eventHandler, index) => {
+                    const listeners = self.eventsListeners[event];
+                    for (let i = listeners.length - 1; i >= 0; i -= 1) {
+                        const eventHandler = listeners[i];
                         if (eventHandler === handler ||
                             (eventHandler.__emitterProxy && eventHandler.__emitterProxy === handler)) {
-                            self.eventsListeners[event].splice(index, 1);
+                            listeners.splice(i, 1);
                         }
-                    });
+                    }
                 }
             });
             return self;
@@ -825,12 +822,12 @@ var Swiper = (function () {
             const eventsArray = Array.isArray(events) ? events : events.split(' ');
             eventsArray.forEach((event) => {
                 if (self.eventsAnyListeners && self.eventsAnyListeners.length) {
-                    self.eventsAnyListeners.forEach((eventHandler) => {
+                    self.eventsAnyListeners.slice().forEach((eventHandler) => {
                         eventHandler.apply(context, [event, ...data]);
                     });
                 }
                 if (self.eventsListeners && self.eventsListeners[event]) {
-                    self.eventsListeners[event].forEach((eventHandler) => {
+                    self.eventsListeners[event].slice().forEach((eventHandler) => {
                         eventHandler.apply(context, data);
                     });
                 }
@@ -1306,13 +1303,19 @@ var Swiper = (function () {
         }
         const pageX = targetTouch.pageX;
         const pageY = targetTouch.pageY;
+        // A pointermove must not cancel the click when the pointer only trembled, or didn't move at all:
+        // Chrome fires one right after pointerdown when the same click focuses the window
+        // (https://issues.chromium.org/issues/41458793). The distance allowed is the threshold, from 1px to
+        // 5px: with a large threshold a long move is still not a click.
+        const distance = Math.hypot(pageX - (data.pressX ?? pageX), pageY - (data.pressY ?? pageY));
+        const hasMoved = distance >= Math.min(Math.max(params.threshold ?? 0, 1), 5);
         if (e.preventedByNestedSwiper) {
             touches.startX = pageX;
             touches.startY = pageY;
             return;
         }
         if (!swiper.allowTouchMove) {
-            if (!e.target.matches(data.focusableElements)) {
+            if (hasMoved && !e.target.matches(data.focusableElements)) {
                 swiper.allowClick = false;
             }
             if (data.isTouched) {
@@ -1353,11 +1356,17 @@ var Swiper = (function () {
             e.pointerType !== 'mouse') {
             document.activeElement.blur();
         }
-        if (document.activeElement) {
-            if (e.target === document.activeElement &&
-                e.target.matches(data.focusableElements)) {
-                data.isMoved = true;
-                swiper.allowClick = false;
+        if (e.target === document.activeElement &&
+            e.target.matches(data.focusableElements)) {
+            if (!hasMoved)
+                return;
+            swiper.allowClick = false;
+            // Dragging inside a focused field selects its text. A button has nothing to drag, so a slide that
+            // is a button (e.g. a thumbnail) is swiped like any other when it has focus.
+            if (e.target.nodeName !== 'BUTTON') {
+                // If the pointer leaves the field, the swipe starts from there
+                touches.startX = pageX;
+                touches.startY = pageY;
                 return;
             }
         }
@@ -1697,8 +1706,14 @@ var Swiper = (function () {
             swiper.allowClick = true;
             return;
         }
-        if (params.swipeHandler) {
-            if (typeof params.swipeHandler === 'string' && !targetEl.closest(params.swipeHandler))
+        const { swipeHandler } = params;
+        if (typeof swipeHandler === 'string') {
+            if (swipeHandler && !targetEl.closest(swipeHandler))
+                return;
+        }
+        else if (swipeHandler && typeof swipeHandler === 'object') {
+            // The event path also covers a handler inside the shadow root of a nested component.
+            if (!eventPath?.includes(swipeHandler))
                 return;
         }
         // At this point `e` is a PointerEvent or MouseEvent (touchstart returned earlier).
@@ -1720,6 +1735,8 @@ var Swiper = (function () {
         });
         touches.startX = startX;
         touches.startY = startY;
+        data.pressX = startX;
+        data.pressY = startY;
         data.touchStartTime = now();
         data.startEventPath = eventPath;
         swiper.allowClick = true;
@@ -1965,7 +1982,22 @@ var Swiper = (function () {
             slidesEl.append(slideEl);
         });
         swiper.recalcSlides();
-        swiper.slideTo(swiper.realIndex, 0);
+        // With a grid, indexes are the ones of columns, and the slides are still tagged with the
+        // columns they had in the loop order
+        const rows = (swiper.grid && params.grid?.rows) || 1;
+        if (rows > 1) {
+            swiper.grid.initSlides(swiper.slides);
+            swiper.slides.forEach((slideEl, index) => {
+                swiper.grid.updateSlide(index, slideEl, swiper.slides);
+            });
+        }
+        // The slide list may have shrunk below the current realIndex before the reloop (e.g. a
+        // framework re-render switching from 7 slides to 5 while on slide 6 or 7, #8062). Sliding
+        // to an index that no longer exists leaves no active slide for loopCreate() to rearrange
+        // around, so the view ends up with a blank slide. Stay on the last slide instead.
+        const slidesLength = swiper.slides.filter((slideEl) => !slideEl.classList.contains(params.slideBlankClass)).length;
+        const lastIndex = Math.max(Math.ceil(slidesLength / rows) - 1, 0);
+        swiper.slideTo(Math.min(swiper.realIndex, lastIndex), 0);
     }
 
     function loopFix(options = {}) {
@@ -2077,7 +2109,7 @@ var Swiper = (function () {
         let slidesPrepended = 0;
         let slidesAppended = 0;
         const activeColIndex = gridEnabled
-            ? (slides[activeSlideIndex].column ?? 0)
+            ? (slides[activeSlideIndex]?.column ?? 0)
             : activeSlideIndex;
         const activeColIndexWithShift = activeColIndex +
             (bothDirections && typeof setTranslate === 'undefined'
@@ -2174,7 +2206,7 @@ var Swiper = (function () {
                     const newSlideTranslate = swiper.slidesGrid[activeIndex + slidesPrepended];
                     const diff = newSlideTranslate - currentSlideTranslate;
                     if (byMousewheel) {
-                        swiper.setTranslate(swiper.translate - diff);
+                        swiper.setTranslate((swiper.rtlTranslate ? -swiper.translate : swiper.translate) - diff);
                     }
                     else {
                         swiper.slideTo(activeIndex + Math.ceil(slidesPrepended), 0, false, true);
@@ -2202,7 +2234,7 @@ var Swiper = (function () {
                     const newSlideTranslate = swiper.slidesGrid[activeIndex - slidesAppended];
                     const diff = newSlideTranslate - currentSlideTranslate;
                     if (byMousewheel) {
-                        swiper.setTranslate(swiper.translate - diff);
+                        swiper.setTranslate((swiper.rtlTranslate ? -swiper.translate : swiper.translate) - diff);
                     }
                     else {
                         swiper.slideTo(activeIndex - slidesAppended, 0, false, true);
@@ -2418,9 +2450,27 @@ var Swiper = (function () {
                 return;
             emit('orientationchange');
         };
+        // With autoHeight the wrapper has a height in px, so the observed container stays as is when only
+        // the slide content changes with the viewport: e.g. content in dvh units when the mobile browser
+        // shows or hides its URL bar (#7863)
+        let windowHeight = 0;
+        const windowHeightHandler = () => {
+            if (!swiper || swiper.destroyed || !swiper.initialized)
+                return;
+            if (window.innerHeight === windowHeight)
+                return;
+            windowHeight = window.innerHeight;
+            const { autoHeight, updateOnWindowResize } = swiper.params;
+            // The slides of a hidden slider have no height, and the observer reports when it is shown
+            if (!autoHeight || !updateOnWindowResize || swiper.el.offsetWidth === 0)
+                return;
+            swiper.updateAutoHeight();
+        };
         on('init', () => {
             if (swiper.params.resizeObserver && typeof window.ResizeObserver !== 'undefined') {
                 createObserver();
+                windowHeight = window.innerHeight;
+                window.addEventListener('resize', windowHeightHandler);
                 return;
             }
             window.addEventListener('resize', resizeHandler);
@@ -2429,6 +2479,7 @@ var Swiper = (function () {
         on('destroy', () => {
             removeObserver();
             window.removeEventListener('resize', resizeHandler);
+            window.removeEventListener('resize', windowHeightHandler);
             window.removeEventListener('orientationchange', orientationChangeHandler);
         });
     };
@@ -2467,7 +2518,8 @@ var Swiper = (function () {
 
     function slidePrev(speed, runCallbacks = true, internal) {
         const swiper = this;
-        const { params, snapGrid, slidesGrid, rtlTranslate, enabled, animating } = swiper;
+        const { params, rtlTranslate, enabled, animating } = swiper;
+        let { snapGrid, slidesGrid } = swiper;
         if (!enabled || swiper.destroyed)
             return swiper;
         if (typeof speed === 'undefined') {
@@ -2477,8 +2529,15 @@ var Swiper = (function () {
         if (params.loop) {
             if (animating && !isVirtual && params.loopPreventsSliding)
                 return false;
+            const { activeIndex } = swiper;
             swiper.loopFix({ direction: 'prev' });
             swiper._clientLeft = swiper.wrapperEl.clientLeft;
+            // With slidesPerView: 'auto' loopFix() rebuilds the grids. When it moves slides, activeIndex
+            // and the translate change too, otherwise the translate still belongs to the old grids (#8101)
+            if (swiper.activeIndex !== activeIndex) {
+                snapGrid = swiper.snapGrid;
+                slidesGrid = swiper.slidesGrid;
+            }
         }
         const translate = rtlTranslate ? swiper.translate : -swiper.translate;
         function normalize(val) {
@@ -2587,14 +2646,15 @@ var Swiper = (function () {
         }
         // Directions locks
         if (swiper.initialized && slideIndex !== activeIndex) {
+            // swiper.translate is positive in RTL, while translate here is always negative
+            const currentTranslate = rtl ? -swiper.translate : swiper.translate;
             if (!swiper.allowSlideNext &&
-                (rtl
-                    ? translate > swiper.translate && translate > swiper.minTranslate()
-                    : translate < swiper.translate && translate < swiper.minTranslate())) {
+                translate < currentTranslate &&
+                translate < swiper.minTranslate()) {
                 return false;
             }
             if (!swiper.allowSlidePrev &&
-                translate > swiper.translate &&
+                translate > currentTranslate &&
                 translate > swiper.maxTranslate()) {
                 if ((activeIndex || 0) !== slideIndex) {
                     return false;
@@ -2977,7 +3037,8 @@ var Swiper = (function () {
             y = Math.floor(y);
         }
         swiper.previousTranslate = swiper.translate;
-        swiper.translate = swiper.isHorizontal() ? x : y;
+        // NaN while the container is hidden and has no size yet; kept, it would end up in slide offsets
+        swiper.translate = (swiper.isHorizontal() ? x : y) || 0;
         if (params.cssMode) {
             wrapperEl[swiper.isHorizontal() ? 'scrollLeft' : 'scrollTop'] = swiper.isHorizontal() ? -x : -y;
         }
@@ -3162,11 +3223,17 @@ var Swiper = (function () {
         }
         else if (gridEnabled) {
             const firstSlideInColumn = swiper.slides.find((slideEl) => slideEl.column === activeIndex);
-            let activeSlideIndex = parseInt(firstSlideInColumn.getAttribute('data-swiper-slide-index'), 10);
-            if (Number.isNaN(activeSlideIndex)) {
-                activeSlideIndex = Math.max(swiper.slides.indexOf(firstSlideInColumn), 0);
+            if (firstSlideInColumn) {
+                let activeSlideIndex = parseInt(firstSlideInColumn.getAttribute('data-swiper-slide-index'), 10);
+                if (Number.isNaN(activeSlideIndex)) {
+                    activeSlideIndex = Math.max(swiper.slides.indexOf(firstSlideInColumn), 0);
+                }
+                realIndex = Math.floor(activeSlideIndex / params.grid.rows);
             }
-            realIndex = Math.floor(activeSlideIndex / params.grid.rows);
+            else {
+                // There is no such column, e.g. all the slides were removed
+                realIndex = activeIndex;
+            }
         }
         else if (swiper.slides[activeIndex]) {
             const slideIndex = swiper.slides[activeIndex].getAttribute('data-swiper-slide-index');
@@ -3210,6 +3277,30 @@ var Swiper = (function () {
         swiper.__lastEmittedRealIndex__ = realIndex;
     }
 
+    // Where the slides start in the coordinates of their offsetLeft/offsetTop. Slides are positioned in
+    // the wrapper, but the ones of Swiper Element are in its light DOM: their offset is counted from the
+    // host (or from its positioned parent) and includes everything between it and the wrapper, such as
+    // the padding of the host. With `slide-N` slots they are in the wrapper too.
+    function getSlidesStart(swiper) {
+        const { el, wrapperEl, slidesEl } = swiper;
+        if (slidesEl === wrapperEl)
+            return 0;
+        return swiper.isHorizontal()
+            ? el.offsetLeft + wrapperEl.offsetLeft
+            : el.offsetTop + wrapperEl.offsetTop;
+    }
+    function updateSlidesOffset() {
+        const swiper = this;
+        const slides = swiper.slides;
+        const start = getSlidesStart(swiper);
+        for (let i = 0; i < slides.length; i += 1) {
+            slides[i].swiperSlideOffset =
+                (swiper.isHorizontal() ? slides[i].offsetLeft : slides[i].offsetTop) -
+                    start -
+                    swiper.cssOverflowAdjustment();
+        }
+    }
+
     function updateAutoHeight(speed) {
         const swiper = this;
         const activeSlides = [];
@@ -3250,6 +3341,19 @@ var Swiper = (function () {
             const slide = getSlideByIndex(swiper.activeIndex);
             if (slide)
                 activeSlides.push(slide);
+            // Other slides can fit in the view too. The ones that are only partly visible don't count: with
+            // a neighbor peeking in, the height is still the one of the active slide. The translate is where
+            // the wrapper goes to, even while it is still moving.
+            if (swiper.params.slidesPerView === 'auto' && swiper.isHorizontal()) {
+                const start = getSlidesStart(swiper) - swiper.translate + swiper.cssOverflowAdjustment();
+                swiper.slides.forEach((slideEl) => {
+                    const slideStart = slideEl.offsetLeft - start;
+                    // offsetLeft and offsetWidth are rounded
+                    if (slideStart >= -1 && slideStart + slideEl.offsetWidth <= swiper.size + 1) {
+                        activeSlides.push(slideEl);
+                    }
+                });
+            }
         }
         // Find new height from highest slide in view
         for (i = 0; i < activeSlides.length; i += 1) {
@@ -3574,9 +3678,9 @@ var Swiper = (function () {
             const shouldSnapToSlideEdge = params.snapToSlideEdge &&
                 !params.loop &&
                 (params.slidesPerView === 'auto' || isFractionalSlidesPerView);
-            // Calculate the last allowed snap index when snapToSlideEdge is enabled
-            // This ensures minimum slides are visible at the end
-            let lastAllowedSnapIndex = snapGrid.length;
+            // The furthest position the slider can snap to: the end of the scrollable area or, with
+            // snapToSlideEdge, the slide (grid column) that leaves the minimum of slides visible at the end
+            let lastSnap = swiper.virtualSize - swiperSize;
             if (shouldSnapToSlideEdge) {
                 let minVisibleSlides;
                 if (params.slidesPerView === 'auto') {
@@ -3597,31 +3701,22 @@ var Swiper = (function () {
                 else {
                     minVisibleSlides = Math.floor(params.slidesPerView);
                 }
-                lastAllowedSnapIndex = Math.max(slidesLength - minVisibleSlides, 0);
+                const rows = gridEnabled ? params.grid.rows : 1;
+                const columnsLength = Math.ceil(slidesSizesGrid.length / rows);
+                lastSnap = slidesGrid[Math.max(columnsLength - minVisibleSlides, 0)] ?? 0;
             }
             const newSlidesGrid = [];
             for (let i = 0; i < snapGrid.length; i += 1) {
                 let slidesGridItem = snapGrid[i];
                 if (params.roundLengths)
                     slidesGridItem = Math.floor(slidesGridItem);
-                if (shouldSnapToSlideEdge) {
-                    // When snapToSlideEdge is enabled, only keep snaps up to lastAllowedSnapIndex
-                    if (i <= lastAllowedSnapIndex) {
-                        newSlidesGrid.push(slidesGridItem);
-                    }
-                }
-                else if (snapGrid[i] <= swiper.virtualSize - swiperSize) {
-                    // When snapToSlideEdge is disabled, keep snaps that fit within scrollable area
+                if (snapGrid[i] <= lastSnap) {
                     newSlidesGrid.push(slidesGridItem);
                 }
             }
             snapGrid = newSlidesGrid;
-            if (Math.floor(swiper.virtualSize - swiperSize) - Math.floor(snapGrid[snapGrid.length - 1]) >
-                1) {
-                // Only add edge-aligned snap if snapToSlideEdge is not enabled
-                if (!shouldSnapToSlideEdge) {
-                    snapGrid.push(swiper.virtualSize - swiperSize);
-                }
+            if (Math.floor(lastSnap) - Math.floor(snapGrid[snapGrid.length - 1]) > 1) {
+                snapGrid.push(lastSnap);
             }
         }
         if (isVirtual && params.loop) {
@@ -3799,22 +3894,6 @@ var Swiper = (function () {
         swiper.emitSlidesClasses();
     }
 
-    function updateSlidesOffset() {
-        const swiper = this;
-        const slides = swiper.slides;
-        const minusOffset = swiper.isElement
-            ? swiper.isHorizontal()
-                ? swiper.wrapperEl.offsetLeft
-                : swiper.wrapperEl.offsetTop
-            : 0;
-        for (let i = 0; i < slides.length; i += 1) {
-            slides[i].swiperSlideOffset =
-                (swiper.isHorizontal() ? slides[i].offsetLeft : slides[i].offsetTop) -
-                    minusOffset -
-                    swiper.cssOverflowAdjustment();
-        }
-    }
-
     const toggleSlideClasses = (slideEl, condition, className) => {
         if (condition && !slideEl.classList.contains(className)) {
             slideEl.classList.add(className);
@@ -3859,7 +3938,10 @@ var Swiper = (function () {
                 (slideSize + spaceBetween);
             const slideBefore = -(offsetCenter - slideOffset);
             const slideAfter = slideBefore + swiper.slidesSizesGrid[i];
-            const isFullyVisible = slideBefore >= 0 && slideBefore <= swiper.size - swiper.slidesSizesGrid[i];
+            // slideOffset comes from offsetLeft, which is rounded to an integer, while translate
+            // and slidesSizesGrid can be fractional. Allow the same 1px tolerance isVisible uses
+            // below so a slide flush with an edge is not pushed outside by that rounding.
+            const isFullyVisible = slideBefore >= -1 && slideBefore <= swiper.size - swiper.slidesSizesGrid[i] + 1;
             const isVisible = (slideBefore >= 0 && slideBefore < swiper.size - 1) ||
                 (slideAfter > 1 && slideAfter <= swiper.size) ||
                 (slideBefore <= 0 && slideAfter >= swiper.size);
@@ -5010,26 +5092,28 @@ var Swiper = (function () {
             const isArrowRight = kc === 39;
             const isArrowUp = kc === 38;
             const isArrowDown = kc === 40;
+            const isForward = isPageDown || (swiper.isHorizontal() ? isArrowRight : isArrowDown);
+            const isBackward = isPageUp || (swiper.isHorizontal() ? isArrowLeft : isArrowUp);
+            const isNext = rtl ? isBackward : isForward;
+            const isPrev = rtl ? isForward : isBackward;
             // Directions locks
-            if (!swiper.allowSlideNext &&
-                ((swiper.isHorizontal() && isArrowRight) ||
-                    (swiper.isVertical() && isArrowDown) ||
-                    isPageDown)) {
-                return false;
-            }
-            if (!swiper.allowSlidePrev &&
-                ((swiper.isHorizontal() && isArrowLeft) || (swiper.isVertical() && isArrowUp) || isPageUp)) {
+            if ((!swiper.allowSlideNext && isNext) || (!swiper.allowSlidePrev && isPrev)) {
                 return false;
             }
             if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) {
                 return undefined;
             }
-            const activeElement = document.activeElement;
+            let activeElement = document.activeElement;
+            // For a field inside a shadow root document.activeElement is its host
+            while (activeElement?.shadowRoot?.activeElement) {
+                activeElement = activeElement.shadowRoot.activeElement;
+            }
             if (activeElement &&
                 (activeElement.isContentEditable ||
                     (activeElement.nodeName &&
                         (activeElement.nodeName.toLowerCase() === 'input' ||
-                            activeElement.nodeName.toLowerCase() === 'textarea')))) {
+                            activeElement.nodeName.toLowerCase() === 'textarea' ||
+                            activeElement.nodeName.toLowerCase() === 'select')))) {
                 return undefined;
             }
             if (params.onlyInViewport &&
@@ -5071,21 +5155,17 @@ var Swiper = (function () {
                     if (e.cancelable)
                         e.preventDefault();
                 }
-                if (((isPageDown || isArrowRight) && !rtl) || ((isPageUp || isArrowLeft) && rtl))
-                    swiper.slideNext(speed);
-                if (((isPageUp || isArrowLeft) && !rtl) || ((isPageDown || isArrowRight) && rtl))
-                    swiper.slidePrev(speed);
             }
             else {
                 if (isPageUp || isPageDown || isArrowUp || isArrowDown) {
                     if (e.cancelable)
                         e.preventDefault();
                 }
-                if (isPageDown || isArrowDown)
-                    swiper.slideNext(speed);
-                if (isPageUp || isArrowUp)
-                    swiper.slidePrev(speed);
             }
+            if (isNext)
+                swiper.slideNext(speed);
+            if (isPrev)
+                swiper.slidePrev(speed);
             emit('keyPress', kc);
             return undefined;
         }
@@ -5139,6 +5219,17 @@ var Swiper = (function () {
         const recentWheelEvents = [];
         function getParams() {
             return swiper.params.mousewheel;
+        }
+        // Whether scrolling past the first/last slide continues from the other end. Rewind leaves the
+        // edges alone in free mode (no slide change there), with `releaseOnEdges`, and when all slides
+        // are in view.
+        function wrapsAround() {
+            const { loop, rewind, freeMode } = swiper.params;
+            if (loop)
+                return true;
+            if (!rewind || freeMode?.enabled || getParams().releaseOnEdges)
+                return false;
+            return !(swiper.isBeginning && swiper.isEnd);
         }
         function normalize(e) {
             // Reasonable defaults
@@ -5237,12 +5328,12 @@ var Swiper = (function () {
                 return true;
             }
             if (newEvent.direction < 0) {
-                if ((!swiper.isEnd || swiper.params.loop) && !swiper.animating) {
+                if ((!swiper.isEnd || wrapsAround()) && !swiper.animating) {
                     swiper.slideNext();
                     emit('scroll', newEvent.raw);
                 }
             }
-            else if ((!swiper.isBeginning || swiper.params.loop) && !swiper.animating) {
+            else if ((!swiper.isBeginning || wrapsAround()) && !swiper.animating) {
                 swiper.slidePrev();
                 emit('scroll', newEvent.raw);
             }
@@ -5313,14 +5404,14 @@ var Swiper = (function () {
                 positions = swiper.minTranslate();
             if (positions <= swiper.maxTranslate())
                 positions = swiper.maxTranslate();
-            // When loop is true:
+            // When the slider wraps around (loop, rewind):
             //     the disableParentSwiper will be true.
-            // When loop is false:
+            // When it doesn't:
             //     if the scroll positions is not on edge,
             //     then the disableParentSwiper will be true.
             //     if the scroll on edge positions,
             //     then the disableParentSwiper will be false.
-            disableParentSwiper = swiper.params.loop
+            disableParentSwiper = wrapsAround()
                 ? true
                 : !(positions === swiper.minTranslate() || positions === swiper.maxTranslate());
             if (disableParentSwiper && swiper.params.nested)
@@ -5650,6 +5741,7 @@ var Swiper = (function () {
             };
             nextEls.forEach((el) => initButton(el, 'next'));
             prevEls.forEach((el) => initButton(el, 'prev'));
+            emit('_navigationInit');
         }
         function destroy() {
             const params = getParams();
@@ -5748,11 +5840,11 @@ var Swiper = (function () {
         });
     };
 
+    // Attribute selectors keep class names like `2xl:w-4` valid without CSS.escape, which jsdom lacks
     function classesToSelector(classes = '') {
-        return `.${classes
-        .trim()
-        .replace(/([.:!+/()[\]#>~*^$|=,'"@{}\\])/g, '\\$1')
-        .replace(/ /g, '.')}`;
+        return classesToTokens(classes)
+            .map((c) => `[class~=${JSON.stringify(c)}]`)
+            .join('');
     }
 
     const isVirtualEnabled$2 = (swiper) => !!swiper.virtual && !!swiper.params.virtual?.enabled;
@@ -5907,8 +5999,16 @@ var Swiper = (function () {
                 let lastIndex = 0;
                 let midIndex = 0;
                 if (params.dynamicBullets) {
-                    bulletSize = elementOuterSize(bullets[0], swiper.isHorizontal() ? 'width' : 'height');
                     const dim = swiper.isHorizontal() ? 'width' : 'height';
+                    // The active bullet can have another size, also while it transitions back to the usual one
+                    const activeSelector = classesToSelector(params.bulletActiveClass);
+                    const inactiveBullet = bullets.find((bulletEl) => !bulletEl.matches(activeSelector) &&
+                        !bulletEl
+                            .getAnimations?.()
+                            .some((animation) => animation.transitionProperty === dim));
+                    if (inactiveBullet || bulletSize === undefined) {
+                        bulletSize = elementOuterSize(inactiveBullet ?? bullets[0], dim);
+                    }
                     els.forEach((subEl) => {
                         subEl.style[dim] = `${(bulletSize ?? 0) * (params.dynamicMainBullets + 4)}px`;
                     });
@@ -7757,6 +7857,7 @@ var Swiper = (function () {
                 id: null,
                 scrollOnFocus: true,
                 wrapperLiveRegion: true,
+                paginationSingleTabStop: false,
             },
         });
         swiper.a11y = {
@@ -7875,6 +7976,54 @@ var Swiper = (function () {
                 targetEl.click();
             }
         }
+        function onPaginationArrowKey(e) {
+            // Leave browser shortcuts alone, e.g. Alt + Left goes back in history
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+                return;
+            const paginationParams = swiper.params.pagination;
+            const targetEl = e.target;
+            if (!targetEl.matches(classesToSelector(paginationParams?.bulletClass)))
+                return;
+            const paginationEl = e.currentTarget;
+            const bullets = swiper.pagination.bullets.filter((bulletEl) => paginationEl.contains(bulletEl));
+            const index = bullets.indexOf(targetEl);
+            if (index < 0)
+                return;
+            const reversed = swiper.isHorizontal() && swiper.rtl;
+            let nextIndex;
+            switch (e.key) {
+                case 'ArrowRight':
+                    nextIndex = index + (reversed ? -1 : 1);
+                    break;
+                case 'ArrowLeft':
+                    nextIndex = index + (reversed ? 1 : -1);
+                    break;
+                case 'ArrowDown':
+                    nextIndex = index + 1;
+                    break;
+                case 'ArrowUp':
+                    nextIndex = index - 1;
+                    break;
+                case 'Home':
+                    nextIndex = 0;
+                    break;
+                case 'End':
+                    nextIndex = bullets.length - 1;
+                    break;
+                default:
+                    return;
+            }
+            e.preventDefault();
+            // The Keyboard module listens on document and would change the slide once more
+            e.stopPropagation();
+            // Wrap around, like a tab list
+            nextIndex = (nextIndex + bullets.length) % bullets.length;
+            const nextBulletEl = bullets[nextIndex];
+            if (!nextBulletEl || nextIndex === index)
+                return;
+            nextBulletEl.focus();
+            nextBulletEl.click();
+        }
         function updateNavigation() {
             if (swiper.params.loop || swiper.params.rewind || !swiper.navigation)
                 return;
@@ -7912,15 +8061,26 @@ var Swiper = (function () {
             if (!hasPagination())
                 return;
             const paginationParams = swiper.params.pagination;
-            swiper.pagination.bullets.forEach((bulletEl) => {
+            const singleTabStop = params.paginationSingleTabStop;
+            const bulletActiveSelector = classesToSelector(paginationParams.bulletActiveClass);
+            const hasActiveBullet = swiper.pagination.bullets.some((bulletEl) => bulletEl.matches(bulletActiveSelector));
+            swiper.pagination.bullets.forEach((bulletEl, bulletIndex) => {
                 if (paginationParams.clickable) {
-                    makeElFocusable(bulletEl);
+                    // With a single tab stop only the active bullet (or the first one, until a bullet is
+                    // active) is in the tab order; the arrow keys reach the others.
+                    if (!singleTabStop ||
+                        (hasActiveBullet ? bulletEl.matches(bulletActiveSelector) : bulletIndex === 0)) {
+                        makeElFocusable(bulletEl);
+                    }
+                    else {
+                        makeElNotFocusable(bulletEl);
+                    }
                     if (!paginationParams.renderBullet) {
                         addElRole(bulletEl, 'button');
                         addElLabel(bulletEl, params.paginationBulletMessage.replace(/\{\{index\}\}/, String((elementIndex(bulletEl) ?? 0) + 1)));
                     }
                 }
-                if (bulletEl.matches(classesToSelector(paginationParams.bulletActiveClass))) {
+                if (bulletEl.matches(bulletActiveSelector)) {
                     bulletEl.setAttribute('aria-current', 'true');
                 }
                 else {
@@ -7928,13 +8088,31 @@ var Swiper = (function () {
                 }
             });
         }
-        const initNavEl = (el, _wrapperId, message) => {
+        const initNavEl = (el, message) => {
             makeElFocusable(el);
             if (el.tagName !== 'BUTTON') {
                 addElRole(el, 'button');
                 el.addEventListener('keydown', onEnterOrSpaceKey);
             }
             addElLabel(el, message);
+        };
+        // The navigation and the pagination can be enabled after init, e.g. by a breakpoint, so both
+        // functions can run many times. Adding the same listener again does nothing.
+        const initNavigation = () => {
+            const params = getParams();
+            const { nextEl, prevEl } = swiper.navigation;
+            makeElementsArray(nextEl).forEach((el) => initNavEl(el, params.nextSlideMessage));
+            makeElementsArray(prevEl).forEach((el) => initNavEl(el, params.prevSlideMessage));
+        };
+        const initPagination = () => {
+            if (!hasClickablePagination())
+                return;
+            makeElementsArray(swiper.pagination.el).forEach((el) => {
+                el.addEventListener('keydown', onEnterOrSpaceKey);
+                if (getParams().paginationSingleTabStop) {
+                    el.addEventListener('keydown', onPaginationArrowKey);
+                }
+            });
         };
         const handlePointerDown = (e) => {
             if (focusTargetSlideEl &&
@@ -8018,7 +8196,7 @@ var Swiper = (function () {
                 swiper.el.scrollTop = 0;
             }
             requestAnimationFrame(() => {
-                if (preventFocusHandler)
+                if (swiper.destroyed || preventFocusHandler)
                     return;
                 if (swiper.params.loop) {
                     swiper.slideToLoop(swiper.getSlideIndexWhenGrid(parseInt(slideEl.getAttribute('data-swiper-slide-index') || '0', 10)), 0);
@@ -8080,25 +8258,6 @@ var Swiper = (function () {
             }
             // Slide
             initSlides();
-            // Navigation
-            const nav = swiper.navigation
-                ? swiper.navigation
-                : { nextEl: undefined, prevEl: undefined };
-            const nextEls = makeElementsArray(nav.nextEl);
-            const prevEls = makeElementsArray(nav.prevEl);
-            if (nextEls) {
-                nextEls.forEach((el) => initNavEl(el, wrapperId, params.nextSlideMessage));
-            }
-            if (prevEls) {
-                prevEls.forEach((el) => initNavEl(el, wrapperId, params.prevSlideMessage));
-            }
-            // Pagination
-            if (hasClickablePagination()) {
-                const paginationEl = makeElementsArray(swiper.pagination.el);
-                paginationEl.forEach((el) => {
-                    el.addEventListener('keydown', onEnterOrSpaceKey);
-                });
-            }
             // Tab focus
             document.addEventListener('visibilitychange', onVisibilityChange);
             swiper.el.addEventListener('focus', handleFocus, true);
@@ -8125,6 +8284,7 @@ var Swiper = (function () {
                 const paginationEl = makeElementsArray(swiper.pagination.el);
                 paginationEl.forEach((el) => {
                     el.removeEventListener('keydown', onEnterOrSpaceKey);
+                    el.removeEventListener('keydown', onPaginationArrowKey);
                 });
             }
             document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -8157,9 +8317,16 @@ var Swiper = (function () {
                 return;
             updateNavigation();
         });
+        on('_navigationInit', () => {
+            if (!getParams().enabled)
+                return;
+            initNavigation();
+            updateNavigation();
+        });
         on('paginationUpdate', () => {
             if (!getParams().enabled)
                 return;
+            initPagination();
             updatePagination();
         });
         on('destroy', () => {
@@ -8353,6 +8520,11 @@ var Swiper = (function () {
     // Handed to getSlideIndex as the browser has it, percent-encoded: a custom getSlideIndex may decode
     // it itself, and decoding it twice would throw on a "%" of the slide name
     const getLocationHash = () => document.location.hash.replace('#', '');
+    // The hash a slide puts in the URL, or null when it has none
+    const getSlideHash = (slideEl) => {
+        const hash = slideEl.getAttribute('data-hash');
+        return hash || slideEl.getAttribute('data-history') || hash;
+    };
     const HashNavigation = ({ swiper, extendParams, emit, on }) => {
         let initialized = false;
         extendParams({
@@ -8363,7 +8535,7 @@ var Swiper = (function () {
                 getSlideIndex(_s, hash) {
                     const decodedHash = decodeHash(hash);
                     const hasHash = (slideEl) => {
-                        const slideHash = slideEl.getAttribute('data-hash');
+                        const slideHash = getSlideHash(slideEl);
                         return slideHash !== null && decodeHash(slideHash) === decodedHash;
                     };
                     if (isVirtualEnabled(swiper)) {
@@ -8381,14 +8553,16 @@ var Swiper = (function () {
         function getParams() {
             return swiper.params.hashNavigation;
         }
-        const onHashChange = () => {
-            emit('hashChange');
-            const newHash = getLocationHash();
+        const getActiveSlideHash = () => {
             const activeSlideEl = isVirtualEnabled(swiper)
                 ? swiper.slidesEl.querySelector(`[data-swiper-slide-index="${swiper.activeIndex}"]`)
                 : swiper.slides[swiper.activeIndex];
-            const activeSlideHash = activeSlideEl ? activeSlideEl.getAttribute('data-hash') : '';
-            if (activeSlideHash === null || decodeHash(newHash) !== decodeHash(activeSlideHash)) {
+            return (activeSlideEl && getSlideHash(activeSlideEl)) || '';
+        };
+        const onHashChange = () => {
+            emit('hashChange');
+            const newHash = getLocationHash();
+            if (decodeHash(newHash) !== decodeHash(getActiveSlideHash())) {
                 const newIndex = getParams().getSlideIndex(swiper, newHash);
                 if (typeof newIndex === 'undefined' || Number.isNaN(newIndex))
                     return;
@@ -8399,18 +8573,13 @@ var Swiper = (function () {
             const params = getParams();
             if (!initialized || !params.enabled)
                 return;
-            const activeSlideEl = isVirtualEnabled(swiper)
-                ? swiper.slidesEl.querySelector(`[data-swiper-slide-index="${swiper.activeIndex}"]`)
-                : swiper.slides[swiper.activeIndex];
-            const activeSlideHash = activeSlideEl
-                ? activeSlideEl.getAttribute('data-hash') || activeSlideEl.getAttribute('data-history')
-                : '';
+            const activeSlideHash = getActiveSlideHash();
             if (params.replaceState && window.history && window.history.replaceState) {
-                window.history.replaceState(null, '', `#${activeSlideHash}` || '');
+                window.history.replaceState(null, '', `#${activeSlideHash}`);
                 emit('hashSet');
             }
             else {
-                document.location.hash = activeSlideHash || '';
+                document.location.hash = activeSlideHash;
                 emit('hashSet');
             }
         };
@@ -8862,6 +9031,27 @@ var Swiper = (function () {
                 swiper.slideTo(slideToIndex);
             }
         }
+        // Native buttons activated by keyboard or assistive technology can send a
+        // click without a pointer tap. Pointer clicks already went through onThumbClick.
+        function onNativeThumbClick(event) {
+            const thumbsSwiper = swiper.thumbs.swiper;
+            if (event.detail !== 0 ||
+                !thumbsSwiper ||
+                thumbsSwiper.destroyed ||
+                !thumbsSwiper.enabled ||
+                !thumbsSwiper.allowClick) {
+                return;
+            }
+            thumbsSwiper.updateClickedSlide(event.target, event.composedPath());
+            onThumbClick();
+        }
+        function detachThumbsListeners() {
+            const thumbsSwiper = swiper.thumbs.swiper;
+            if (!thumbsSwiper || thumbsSwiper.destroyed)
+                return;
+            thumbsSwiper.el.removeEventListener('click', onNativeThumbClick);
+            thumbsSwiper.off('tap', onThumbClick);
+        }
         function init() {
             const thumbsParams = getParams();
             if (initialized)
@@ -8899,6 +9089,8 @@ var Swiper = (function () {
                 return false;
             thumbsSwiper.el.classList.add(thumbsParams.thumbsContainerClass);
             thumbsSwiper.on('tap', onThumbClick);
+            thumbsSwiper.el.addEventListener('click', onNativeThumbClick);
+            thumbsSwiper.on('beforeDestroy', detachThumbsListeners);
             if (isVirtualEnabled()) {
                 thumbsSwiper.on('virtualUpdate', () => {
                     update(false, { autoScroll: false });
@@ -9042,6 +9234,8 @@ var Swiper = (function () {
             const thumbsSwiper = swiper.thumbs.swiper;
             if (!thumbsSwiper || thumbsSwiper.destroyed)
                 return;
+            detachThumbsListeners();
+            thumbsSwiper.off('beforeDestroy', detachThumbsListeners);
             if (swiperCreated) {
                 thumbsSwiper.destroy();
             }
@@ -9469,7 +9663,19 @@ var Swiper = (function () {
             swiper.appendSlide(slides);
             return;
         }
-        let newActiveIndex = activeIndexBuffer > index ? activeIndexBuffer + 1 : activeIndexBuffer;
+        // parse the strings before detaching any slide, because parsing can throw (Trusted Types)
+        const newSlides = [];
+        (Array.isArray(slides) ? slides : [slides]).forEach((slide) => {
+            let slideEl = slide;
+            if (typeof slideEl === 'string') {
+                const tempDOM = document.createElement('div');
+                setInnerHTML(tempDOM, slideEl);
+                slideEl = tempDOM.children[0];
+            }
+            if (slideEl)
+                newSlides.push(slideEl);
+        });
+        const newActiveIndex = activeIndexBuffer > index ? activeIndexBuffer + newSlides.length : activeIndexBuffer;
         const slidesBuffer = [];
         for (let i = baseLength - 1; i >= index; i -= 1) {
             const currentSlide = swiper.slides[i];
@@ -9478,18 +9684,7 @@ var Swiper = (function () {
             currentSlide.remove();
             slidesBuffer.unshift(currentSlide);
         }
-        if (Array.isArray(slides)) {
-            for (let i = 0; i < slides.length; i += 1) {
-                const slide = slides[i];
-                if (slide)
-                    slidesEl.append(slide);
-            }
-            newActiveIndex =
-                activeIndexBuffer > index ? activeIndexBuffer + slides.length : activeIndexBuffer;
-        }
-        else {
-            slidesEl.append(slides);
-        }
+        newSlides.forEach((slide) => slidesEl.append(slide));
         for (let i = 0; i < slidesBuffer.length; i += 1) {
             slidesEl.append(slidesBuffer[i]);
         }
@@ -9606,13 +9801,14 @@ var Swiper = (function () {
         }
         let newActiveIndex = activeIndexBuffer;
         if (Array.isArray(slidesIndexes)) {
-            for (let i = 0; i < slidesIndexes.length; i += 1) {
-                const indexToRemove = slidesIndexes[i];
+            // the indexes are those from before the removal, so compare them with the active index from
+            // before it too, and count a repeated index once
+            new Set(slidesIndexes).forEach((indexToRemove) => {
                 if (swiper.slides[indexToRemove])
                     swiper.slides[indexToRemove].remove();
-                if (indexToRemove < newActiveIndex)
+                if (indexToRemove < activeIndexBuffer)
                     newActiveIndex -= 1;
-            }
+            });
             newActiveIndex = Math.max(newActiveIndex, 0);
         }
         else {
@@ -10504,7 +10700,7 @@ var Swiper = (function () {
     };
 
     /**
-     * Swiper 14.5.0
+     * Swiper 14.6.0
      * Most modern mobile touch slider and framework with hardware accelerated transitions
      * https://swiperjs.com
      *
@@ -10512,7 +10708,7 @@ var Swiper = (function () {
      *
      * Released under the MIT License
      *
-     * Released on: November 27, 2026
+     * Released on: December 30, 2026
      */
 
 

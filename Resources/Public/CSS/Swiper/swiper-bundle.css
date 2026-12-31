@@ -1,5 +1,5 @@
 /**
- * Swiper 14.5.0
+ * Swiper 14.6.0
  * Most modern mobile touch slider and framework with hardware accelerated transitions
  * https://swiperjs.com
  *
@@ -7,7 +7,7 @@
  *
  * Released under the MIT License
  *
- * Released on: November 27, 2026
+ * Released on: December 30, 2026
  */
 
 :root {
@@ -48,8 +48,6 @@
   transition-timing-function: var(--swiper-wrapper-transition-timing-function, initial);
   box-sizing: content-box;
 }
-.swiper-android .swiper-slide,
-.swiper-ios .swiper-slide,
 .swiper-wrapper {
   transform: translate3d(0px, 0, 0);
 }
@@ -733,6 +731,9 @@
       pointer-events: none;
     }
   }
+  &.swiper-vertical > .swiper-wrapper {
+    overflow-anchor: none;
+  }
   .swiper-slide-active {
     pointer-events: auto;
     & .swiper-slide-active {
@@ -816,6 +817,9 @@
   overflow: visible;
 }
 .swiper-flip {
+  &.swiper-vertical > .swiper-wrapper {
+    overflow-anchor: none;
+  }
   .swiper-slide {
     pointer-events: none;
     backface-visibility: hidden;
