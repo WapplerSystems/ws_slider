@@ -114,6 +114,9 @@
         <source>Go to slide {{index}}</source>
         <target>crwdns414059:0{{index}}crwdne414059:0</target>
       </trans-unit>
+      <trans-unit id="options.a11y.paginationSingleTabStop" xml:space="preserve">
+				<source>Pagination bullets form a single tab stop (arrow keys move between bullets)</source>
+			<target>crwdns425111:0crwdne425111:0</target></trans-unit>
       <trans-unit id="options.a11y.slideLabelMessage">
         <source>{{index}} / {{slidesLength}}</source>
         <target>crwdns414061:0{{index}}crwdnd414061:0{{slidesLength}}crwdne414061:0</target>
