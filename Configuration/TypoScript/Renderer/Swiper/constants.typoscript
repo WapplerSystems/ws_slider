@@ -144,6 +144,9 @@ plugin.tx_wsslider.settings.swiper {
 
     # cat=plugin.tx_wsslider.swiper/a11y/f; type=string; label=paginationBulletMessage
     paginationBulletMessage = Go to slide {{index}}
+
+    # cat=plugin.tx_wsslider.swiper/a11y/g; type=options[true,false]; label=paginationSingleTabStop: Pagination bullets form a single tab stop, arrow keys move between them
+    paginationSingleTabStop = false
   }
 
 

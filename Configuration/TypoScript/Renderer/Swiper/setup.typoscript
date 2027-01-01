@@ -21,6 +21,10 @@ plugin.tx_wsslider.settings.renderer.swiper {
   lazyPreload = {$plugin.tx_wsslider.settings.swiper.lazyPreload}
   debug = {$plugin.tx_wsslider.settings.debug}
 
+  a11y {
+    paginationSingleTabStop = {$plugin.tx_wsslider.settings.swiper.a11y.paginationSingleTabStop}
+  }
+
   autoplay {
     active = {$plugin.tx_wsslider.settings.swiper.autoplay.active}
     delay = {$plugin.tx_wsslider.settings.swiper.autoplay.delay}

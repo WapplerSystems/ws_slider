@@ -115,6 +115,10 @@
 				<source>Go to slide {{index}}</source>
 				<target state="final">Gehe zur Seite {{index}}</target>
 			</trans-unit>
+			<trans-unit id="options.a11y.paginationSingleTabStop">
+				<source>Pagination bullets form a single tab stop (arrow keys move between bullets)</source>
+				<target state="translated">Pagination als ein einziger Tab-Stopp (Pfeiltasten wechseln zwischen den Punkten)</target>
+			</trans-unit>
 			<trans-unit id="options.a11y.slideLabelMessage" approved="yes">
 				<source>{{index}} / {{slidesLength}}</source>
 				<target state="final">{{index}} / {{slidesLength}}</target>

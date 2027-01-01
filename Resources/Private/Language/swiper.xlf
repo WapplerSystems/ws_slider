@@ -87,6 +87,9 @@
 			<trans-unit id="options.a11y.paginationBulletMessage">
 				<source>Go to slide {{index}}</source>
 			</trans-unit>
+			<trans-unit id="options.a11y.paginationSingleTabStop" xml:space="preserve">
+				<source>Pagination bullets form a single tab stop (arrow keys move between bullets)</source>
+			</trans-unit>
 			<trans-unit id="options.a11y.slideLabelMessage">
 				<source>{{index}} / {{slidesLength}}</source>
 			</trans-unit>

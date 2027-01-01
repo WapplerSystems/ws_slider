@@ -64,6 +64,48 @@ test.describe('default slider', () => {
     });
 });
 
+test.describe('a11y paginationSingleTabStop', () => {
+    async function reinit(page: Page, singleTabStop: boolean) {
+        await page.goto('/Tests/Visual/fixtures/slide-default.html');
+        await waitForSwiper(page);
+        await page.evaluate((singleTabStop) => {
+            (document.querySelector('#main') as any).swiper.destroy(false, true);
+            new (window as any).Swiper('#main', {
+                // options_main is a top-level const of the fixture, not a window property
+                ...(0, eval)('options_main'),
+                a11y: { enabled: true, paginationSingleTabStop: singleTabStop },
+            });
+        }, singleTabStop);
+        await waitForSwiper(page);
+    }
+
+    async function bulletTabIndexes(page: Page): Promise<(string | null)[]> {
+        return page.locator('.swiper-pagination-bullet').evaluateAll(
+            (els) => els.map((el) => el.getAttribute('tabindex')),
+        );
+    }
+
+    test('off (default): every bullet is a tab stop', async ({ page }) => {
+        await reinit(page, false);
+        expect(await bulletTabIndexes(page)).toEqual(['0', '0', '0', '0', '0']);
+    });
+
+    test('on: only the active bullet is a tab stop, arrow keys move between bullets', async ({ page }) => {
+        await reinit(page, true);
+        expect(await bulletTabIndexes(page)).toEqual(['0', '-1', '-1', '-1', '-1']);
+
+        const bullets = page.locator('.swiper-pagination-bullet');
+        await bullets.nth(0).focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(bullets.nth(1)).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await waitForSwiper(page);
+        expect(await activeIndex(page)).toBe(1);
+        expect(await bulletTabIndexes(page)).toEqual(['-1', '0', '-1', '-1', '-1']);
+    });
+});
+
 test.describe('autoplay slider', () => {
     test('autoplay advances slide after delay (fake clock)', async ({ page }) => {
         await page.clock.install();
