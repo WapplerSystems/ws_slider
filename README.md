@@ -2,6 +2,10 @@
 
 [![Crowdin](https://badges.crowdin.net/typo3-extension-ws_slider/localized.svg)](https://crowdin.com/project/typo3-extension-ws_slider)
 
+## Demo
+
+Live demo on the TYPO3 v14 playground: <https://v14.typo3-playground.wappler.systems/ws-slider>
+
 ## Universal slider / carousel extension
 
 A TYPO3 content element that provides a configurable slider/carousel with support for multiple rendering engines. Each renderer has its own FlexForm settings and TypoScript constants, allowing global defaults that editors can override per element.

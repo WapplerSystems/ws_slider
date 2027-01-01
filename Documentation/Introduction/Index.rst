@@ -14,7 +14,7 @@ Introduction
 ** Check out the demo **
 
 Online Demo:
-`https://demo12.t3bootstrap.de/de/extensions/ws-slider/ <https://demo12.t3bootstrap.de/de/extensions/ws-slider/>`_
+`https://v14.typo3-playground.wappler.systems/ws-slider <https://v14.typo3-playground.wappler.systems/ws-slider>`_
 
 **Highlight**
 
